@@ -1,0 +1,81 @@
+
+name: Portfolio CI/CD Pipeline
+
+on:
+  push:
+    branches:
+      - main
+
+  pull_request:
+    branches:
+      - main
+
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Validate Portfolio
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Check required files
+        run: |
+          test -f index.html
+          test -f style.css
+          test -f main.js
+
+      - name: Validate HTML structure
+        run: |
+          grep -qi '<html' index.html
+          grep -qi '<head' index.html
+          grep -qi '<body' index.html
+          grep -qi '</html>' index.html
+
+      - name: Check CSS file
+        run: test -s style.css
+
+      - name: Check JavaScript file
+        run: test -s main.js
+
+      - name: Prepare website artifact
+        if: github.event_name != 'pull_request'
+        run: |
+          mkdir public
+          cp index.html style.css main.js public/
+          if [ -d images ]; then
+            cp -r images public/
+          fi
+
+      - name: Upload website artifact
+        if: github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: public
+
+  deploy:
+    name: Deploy Portfolio
+    if: github.event_name != 'pull_request'
+    needs: build
+    runs-on: ubuntu-latest
+
+    permissions:
+      pages: write
+      id-token: write
+
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    steps:
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Deploy Website
+        id: deployment
+        uses: actions/deploy-pages@v4
