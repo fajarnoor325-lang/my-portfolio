@@ -22,7 +22,7 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
       - name: Check required files
         run: |
@@ -48,13 +48,16 @@ jobs:
         run: |
           mkdir public
           cp index.html style.css main.js public/
-          if [ -d images ]; then
-            cp -r images public/
-          fi
+
+          for folder in images assets; do
+            if [ -d "$folder" ]; then
+              cp -r "$folder" public/
+            fi
+          done
 
       - name: Upload website artifact
         if: github.event_name != 'pull_request'
-        uses: actions/upload-pages-artifact@v3
+        uses: actions/upload-pages-artifact@v5
         with:
           path: public
 
@@ -74,8 +77,8 @@ jobs:
 
     steps:
       - name: Configure GitHub Pages
-        uses: actions/configure-pages@v5
+        uses: actions/configure-pages@v6
 
       - name: Deploy Website
         id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
